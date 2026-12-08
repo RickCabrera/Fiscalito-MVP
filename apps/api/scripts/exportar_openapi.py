@@ -56,7 +56,11 @@ def documento() -> dict[str, Any]:
 # La frase del 422 cambió de nombre en Python 3.13 (RFC 9110): "Unprocessable Entity" →
 # "Unprocessable Content". FastAPI la toma de `http.HTTPStatus`, así que el contrato salía
 # distinto según la versión de Python (local 3.13, CI 3.12). Se fija la frase moderna.
-_FRASES_HTTP = {"Unprocessable Entity": "Unprocessable Content"}
+_FRASES_HTTP = {
+    "Unprocessable Entity": "Unprocessable Content",
+    # 413, mismo cambio de RFC 9110 en Python 3.13 (lo destapó el CI en 3.12, P5-07).
+    "Request Entity Too Large": "Content Too Large",
+}
 
 
 def _normalizar_frases_http(esquema: dict[str, Any]) -> None:

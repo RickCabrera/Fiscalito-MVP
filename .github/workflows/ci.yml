@@ -51,7 +51,8 @@ jobs:
   # (SQLite temporal, worker corriendo, adaptadores `falso`). Ver `apps/store/e2e/`.
   e2e:
     name: E2E (Playwright)
-    runs-on: ubuntu-latest
+    # Playwright 1.56 aún no soporta el ubuntu-latest actual (26.04): se fija 24.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
