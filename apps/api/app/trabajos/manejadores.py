@@ -54,3 +54,14 @@ def purgar_trabajos(db: Session, trabajo: Trabajo) -> dict[str, Any]:
 
 def cargar_manejadores() -> None:
     """Importa los módulos que registran manejadores. Agrega aquí los de cada dominio."""
+    # P1-01/P1-02: descarga masiva del SAT (manejadores y sus tareas recurrentes).
+    import app.alertas.trabajos  # noqa: F401 — P3-09
+    import app.cobranza.trabajos  # noqa: F401 — P5-03
+    import app.contabilidad.trabajos  # noqa: F401 — P2-03
+    import app.despacho.respaldos  # noqa: F401 — P6-01 respaldos y exportación
+    import app.envio_documentos.trabajos  # noqa: F401 — P5-05
+    import app.nomina_cfdi.servicio  # noqa: F401 — P4-11 timbrado de nómina
+    import app.nomina_envio.trabajos  # noqa: F401 — P4-13
+    import app.sat_descarga.trabajos  # noqa: F401
+    import app.sat_verificacion.trabajos  # noqa: F401 — P1-03/04/05
+    import app.whatsapp_bot.trabajos  # noqa: F401 — P5-06 bot de WhatsApp

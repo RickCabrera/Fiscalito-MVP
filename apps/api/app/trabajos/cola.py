@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.base import ahora as _ahora
 from app.exceptions import FiscalAgentError
+from app.logging_config import con_contexto
 from app.modelos.trabajos import ESTADOS_VIVOS, Trabajo
 
 logger = logging.getLogger(__name__)
@@ -234,18 +235,32 @@ def procesar_siguiente(
             resultado = None
             intentos = max_intentos
         else:
-            try:
-                resultado = funcion(db, trabajo) or {}
-                db.commit()
-                error = None
-            except Exception as exc:  # noqa: BLE001 — cualquier fallo se guarda y se reintenta
-                db.rollback()
-                if isinstance(exc, FiscalAgentError):
-                    error = exc.message
-                else:
-                    error = f"{type(exc).__name__}: {exc}"
-                resultado = None
-                logger.exception("Trabajo %s (%s) falló", trabajo_id, trabajo.tipo)
+            # P6-02: cada línea de log del manejador lleva el trabajo, y el fallo va al
+            # monitoreo con su contexto (trabajo, tipo, despacho, intento, traza).
+            contexto = {
+                "trabajo_id": trabajo_id, "trabajo_tipo": trabajo.tipo,
+                "despacho_id": trabajo.despacho_id, "cliente_id": trabajo.cliente_id,
+                "intento": intentos, "max_intentos": max_intentos,
+            }
+            with con_contexto(**contexto):
+                try:
+                    resultado = funcion(db, trabajo) or {}
+                    db.commit()
+                    error = None
+                except Exception as exc:  # noqa: BLE001 — cualquier fallo se guarda y se reintenta
+                    db.rollback()
+                    if isinstance(exc, FiscalAgentError):
+                        error = exc.message
+                    else:
+                        error = f"{type(exc).__name__}: {exc}"
+                    resultado = None
+                    logger.exception("Trabajo %s (%s) falló", trabajo_id, trabajo.tipo)
+                    from app.observabilidad import reportar_error
+
+                    reportar_error(
+                        exc, origen="trabajo", ultimo_intento=intentos >= max_intentos,
+                        **contexto,
+                    )
 
     fin = _ahora() if ahora is None else momento
     if error is None:
@@ -266,46 +281,5 @@ def procesar_siguiente(
     )
 
 
-def reintentar(db: Session, trabajo: Trabajo, *, ahora: datetime | None = None) -> Trabajo:
-    """Un trabajo `fallido` o `cancelado` vuelve a la cola con sus intentos en cero."""
-    if trabajo.estado not in ("fallido", "cancelado"):
-        raise FiscalAgentError(
-            f"Sólo se reintenta un trabajo fallido o cancelado; éste está '{trabajo.estado}'.",
-            status_code=409,
-        )
-    if trabajo.clave_unica:
-        otro = _vivo_con_clave(db, trabajo.clave_unica)
-        if otro is not None and otro.id != trabajo.id:
-            raise FiscalAgentError(
-                "Ya hay otro trabajo igual en la cola; no se duplica.", status_code=409
-            )
-    trabajo.estado = "pendiente"
-    trabajo.intentos = 0
-    trabajo.ejecutar_en = ahora or _ahora()
-    trabajo.iniciado_en = None
-    trabajo.terminado_en = None
-    db.flush()
-    return trabajo
-
-
-def cancelar(db: Session, trabajo: Trabajo, *, ahora: datetime | None = None) -> Trabajo:
-    """
-    Cancela un trabajo `pendiente`.
-
-    Uno `corriendo` no se cancela: el manejador ya está escribiendo y cortarlo a media
-    transacción no es algo que esta cola pueda garantizar.
-    """
-    # Condicional, como `_tomar`: si un worker lo reclamó entre la lectura y este UPDATE,
-    # toca cero renglones y se responde 409 en vez de pisar un `corriendo`.
-    cambio = db.execute(
-        update(Trabajo)
-        .where(Trabajo.id == trabajo.id, Trabajo.estado == "pendiente")
-        .values(estado="cancelado", terminado_en=ahora or _ahora())
-    )
-    db.refresh(trabajo)
-    if cambio.rowcount != 1:
-        raise FiscalAgentError(
-            f"Sólo se cancela un trabajo pendiente; éste está '{trabajo.estado}'.",
-            status_code=409,
-        )
-    return trabajo
+# `reintentar` y `cancelar` viven en `administracion.py` (P6-05, tope de 300 líneas).
+from app.trabajos.administracion import cancelar, reintentar  # noqa: E402, F401
