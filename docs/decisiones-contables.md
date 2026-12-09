@@ -111,6 +111,10 @@ resuelve el código: **los tiene que confirmar la contadora**.
    `incluir_cierre`. En este sistema el cierre salda también las cuentas de balance (las reabre
    la apertura del 1 de enero), y con él el capital del 31 de diciembre saldría en cero.
 
+6. **Préstamos a socios y partes relacionadas** (107.02, 107.03, 107.04): hoy todo el 107 cae
+   en operación. La B-2 los suele llevar a inversión (préstamos otorgados) o a financiamiento
+   (retiros de socios). *¿Cómo los registran los clientes: préstamo o retiro?*
+
 **Cuadres.** El flujo cuadra contra la variación real de caja y bancos. Esa prueba sólo falla si
 la balanza no cuadra o si las cuentas de orden no netean: lo que importa es la clasificación.
 El B-4 cuadra contra activo − pasivo de la misma balanza (la prueba del balance general), no
