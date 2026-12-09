@@ -94,8 +94,9 @@ export function pdfEstadoFinanciero(e: EstadoFinanciero): void {
     return [negrita(l.etiqueta), ...valores.map(negrita)];
   });
   tabla(doc, y, ['Concepto', ...e.columnas.map((c) => c.etiqueta)], body, e.columnas.map((_, i) => i + 1));
-  if (e.reporte === 'balance_general') {
-    doc.text(e.cuadra ? 'Activo = pasivo + capital.' : `No cuadra: diferencia ${e.diferencia}`,
+  if (e.cuadra !== undefined) {
+    const prueba = e.cuadre_etiqueta ?? 'Activo = pasivo + capital';
+    doc.text(e.cuadra ? `${prueba}.` : `No cuadra (${prueba}): diferencia ${e.diferencia}`,
       14, (doc.lastAutoTable?.finalY ?? y) + 6);
   }
   guardar(doc, `${e.reporte}_${e.hasta}`, e.cliente);

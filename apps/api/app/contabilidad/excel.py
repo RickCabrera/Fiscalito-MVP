@@ -127,7 +127,7 @@ def auxiliar(datos: dict[str, Any], cliente: dict[str, Any]) -> bytes:
 
 
 def estado_financiero(datos: dict[str, Any]) -> bytes:
-    """Estado de resultados o balance general (las líneas que arma `reportes.py`)."""
+    """Cualquier estado financiero con `columnas` + `lineas` (`reportes.py`, `estados_nif.py`)."""
     wb = Workbook()
     ws = wb.active
     ws.title = datos["titulo"][:31]
@@ -157,9 +157,10 @@ def estado_financiero(datos: dict[str, Any]) -> bytes:
             continue
         ws.cell(row=fila, column=2, value=linea["etiqueta"]).font = NEGRITA
         _importes(ws, fila, 3, valores, negrita=True, borde=DOBLE if tipo == "total" else LINEA)
-    if datos["reporte"] == "balance_general":
+    if "cuadra" in datos:
         fila += 2
-        ws.cell(row=fila, column=2, value="Activo = pasivo + capital: " +
+        prueba = datos.get("cuadre_etiqueta") or "Activo = pasivo + capital"
+        ws.cell(row=fila, column=2, value=f"{prueba}: " +
                 ("cuadra" if datos["cuadra"] else f"diferencia {datos['diferencia']}")
                 ).font = NEGRITA
     _anchos(ws, [16, 48, *[20 for _ in columnas]])

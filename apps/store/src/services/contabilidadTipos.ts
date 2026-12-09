@@ -192,7 +192,12 @@ export interface NuevaPoliza {
 
 // ── P2-05: reportes contables ──
 
-export type TipoReporte = 'estado_resultados' | 'balance_general' | 'balanza' | 'auxiliar' | 'polizas';
+export type TipoReporte =
+  | 'estado_resultados' | 'balance_general' | 'flujo_efectivo' | 'cambios_capital'
+  | 'balanza' | 'auxiliar' | 'polizas';
+
+/** Los estados financieros que comparten forma (`EstadoFinanciero`): NIF B-3, B-6, B-2 y B-4. */
+export type TipoEstado = 'estado_resultados' | 'balance_general' | 'flujo_efectivo' | 'cambios_capital';
 export type Comparativo = 'ninguno' | 'periodo_anterior' | 'anio_anterior';
 
 export interface FiltrosReporte {
@@ -219,7 +224,7 @@ export interface LineaReporte {
 }
 
 export interface EstadoFinanciero {
-  reporte: 'estado_resultados' | 'balance_general';
+  reporte: TipoEstado;
   titulo: string;
   cliente: { clave: string; nombre: string; rfc: string };
   desde: string;
@@ -233,6 +238,8 @@ export interface EstadoFinanciero {
   resumen: Record<string, string>;
   cuadra?: boolean;
   diferencia?: string;
+  /** Qué prueba `cuadra` (flujo y cambios en el capital). Sin él: activo = pasivo + capital. */
+  cuadre_etiqueta?: string;
 }
 
 // ── P2-08: periodos y cierre ──

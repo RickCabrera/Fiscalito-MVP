@@ -312,6 +312,9 @@ const LLAMADAS: Record<string, Record<string, () => Promise<unknown>>> = {
     guardarSaldosIniciales: () => contabilidadApi.guardarSaldosIniciales('taller', []),
     obtenerEstadoResultados: () => contabilidadApi.obtenerEstadoResultados('taller', { desde: '2026-03-01', hasta: '2026-03-31', comparar: 'anio_anterior' }),
     obtenerBalanceGeneral: () => contabilidadApi.obtenerBalanceGeneral('taller', { desde: '2026-03-01', hasta: '2026-03-31', moneda: 'USD', tipo_cambio: '18.5' }),
+    // CONTA-NIF: NIF B-2 y B-4.
+    obtenerFlujoEfectivo: () => contabilidadApi.obtenerFlujoEfectivo('taller', { desde: '2026-03-01', hasta: '2026-03-31', comparar: 'periodo_anterior' }),
+    obtenerCambiosCapital: () => contabilidadApi.obtenerCambiosCapital('taller', { desde: '2026-01-01', hasta: '2026-12-31' }),
     obtenerPolizasImpresion: () => contabilidadApi.obtenerPolizasImpresion('taller', '2026-03-01', '2026-03-31'),
     descargarExcel: () => contabilidadApi.descargarExcel('taller', 'auxiliar', { desde: '2026-03-01', hasta: '2026-03-31' }, 6),
     obtenerEjercicio: () => contabilidadApi.obtenerEjercicio('taller', 2026),

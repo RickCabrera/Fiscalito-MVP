@@ -7,7 +7,7 @@
 
 import type { Comparativo, Cuenta, FiltroBalanza, FiltrosReporte, TipoReporte } from '../../services/contabilidadApi';
 import { labelStyle } from '../../utils/styles';
-import { MESES, REPORTES } from './comun';
+import { ESTADOS, MESES, REPORTES } from './comun';
 
 interface Props {
   reporte: TipoReporte;
@@ -25,7 +25,11 @@ interface Props {
 export default function FiltrosReportes(p: Props) {
   const f = p.filtros;
   const set = (cambio: Partial<FiltrosReporte>) => p.onFiltros({ ...f, ...cambio });
-  const estados = p.reporte === 'estado_resultados' || p.reporte === 'balance_general';
+  const estados = ESTADOS.includes(p.reporte);
+  // El estado de cambios en el capital no tiene comparativo ni detalle por cuenta, y ningún
+  // estado NIF nuevo usa las pólizas de cierre (ver `estados_nif.py`).
+  const capital = p.reporte === 'cambios_capital';
+  const nif = capital || p.reporte === 'flujo_efectivo';
   const anioActual = new Date().getFullYear();
   const anios = Array.from({ length: 8 }, (_, i) => anioActual + 1 - i);
 
@@ -59,7 +63,7 @@ export default function FiltrosReportes(p: Props) {
             {p.cuentas.map((c) => <option key={c.id} value={c.id}>{c.numero} {c.nombre}</option>)}
           </select></label>
       )}
-      {(estados || p.reporte === 'balanza') && (
+      {((estados && !capital) || p.reporte === 'balanza') && (
         <>
           <label><span style={labelStyle}>Cuentas</span>
             <select className="input-field" value={f.solo} onChange={(e) => set({ solo: e.target.value as FiltroBalanza })}>
@@ -75,17 +79,17 @@ export default function FiltrosReportes(p: Props) {
       )}
       {estados && (
         <>
-          <label><span style={labelStyle}>Agrupar por</span>
+          {!capital && <label><span style={labelStyle}>Agrupar por</span>
             <select className="input-field" value={f.agrupar} onChange={(e) => set({ agrupar: e.target.value as 'cuenta' | 'agrupador' })}>
               <option value="cuenta">Cuenta del catálogo</option>
               <option value="agrupador">Código agrupador SAT</option>
-            </select></label>
-          <label><span style={labelStyle}>Comparar con</span>
+            </select></label>}
+          {!capital && <label><span style={labelStyle}>Comparar con</span>
             <select className="input-field" value={f.comparar} onChange={(e) => set({ comparar: e.target.value as Comparativo })}>
               <option value="ninguno">Sin comparativo</option>
               <option value="periodo_anterior">Periodo anterior</option>
               <option value="anio_anterior">Mismo periodo del año anterior</option>
-            </select></label>
+            </select></label>}
           <label><span style={labelStyle}>Moneda</span>
             <select className="input-field" value={f.moneda} onChange={(e) => set({ moneda: e.target.value })}>
               <option value="MXN">MXN</option><option value="USD">USD</option><option value="EUR">EUR</option>
@@ -101,7 +105,7 @@ export default function FiltrosReportes(p: Props) {
             </select></label>
         </>
       )}
-      {p.reporte !== 'polizas' && (
+      {p.reporte !== 'polizas' && !nif && (
         <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
           <input type="checkbox" checked={!!f.incluir_cierre} onChange={(e) => set({ incluir_cierre: e.target.checked })} />
           Incluir pólizas de cierre

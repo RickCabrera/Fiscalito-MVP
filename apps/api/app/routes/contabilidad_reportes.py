@@ -18,7 +18,15 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.auditoria import registrar
-from app.contabilidad import balanza, cierre, excel, polizas, reportes
+from app.contabilidad import (
+    balanza,
+    capital_contable,
+    cierre,
+    estados_nif,
+    excel,
+    polizas,
+    reportes,
+)
 from app.exceptions import FiscalAgentError
 from app.modelos.nucleo import Cliente
 from app.tenancy import ROLES_CONTABLES, Contexto, cliente_o_404, contexto_actual, exigir_rol
@@ -29,7 +37,8 @@ Solo = Literal["con_movimiento", "con_saldo_o_movimiento", "todas"]
 Agrupar = Literal["cuenta", "agrupador"]
 Comparar = Literal["ninguno", "periodo_anterior", "anio_anterior"]
 Idioma = Literal["es", "en"]
-Reporte = Literal["balanza", "auxiliar", "estado_resultados", "balance_general", "polizas"]
+Reporte = Literal["balanza", "auxiliar", "estado_resultados", "balance_general", "flujo_efectivo",
+                  "cambios_capital", "polizas"]
 MAX_POLIZAS_REPORTE = 2000
 
 
@@ -57,6 +66,10 @@ class FiltrosReporte:
 def _estado(ctx: Contexto, cliente: Cliente, reporte: str, f: FiltrosReporte) -> dict[str, Any]:
     if reporte == "estado_resultados":
         return reportes.estado_resultados(ctx.db, cliente, f.desde, f.hasta, f.opciones)
+    if reporte == "flujo_efectivo":
+        return estados_nif.flujo_efectivo(ctx.db, cliente, f.desde, f.hasta, f.opciones)
+    if reporte == "cambios_capital":
+        return capital_contable.cambios_capital(ctx.db, cliente, f.desde, f.hasta, f.opciones)
     return reportes.balance_general(ctx.db, cliente, f.hasta, f.opciones, desde=f.desde)
 
 
@@ -75,6 +88,22 @@ def balance_general(clave: str, f: FiltrosReporte = Depends(),
                     ctx: Contexto = Depends(contexto_actual)) -> dict[str, Any]:
     cliente = cliente_o_404(ctx, clave)
     return {"exito": True, **_estado(ctx, cliente, "balance_general", f)}
+
+
+@router.get("/clientes/{clave}/reportes/flujo-efectivo")
+def flujo_efectivo(clave: str, f: FiltrosReporte = Depends(),
+                   ctx: Contexto = Depends(contexto_actual)) -> dict[str, Any]:
+    """Estado de flujos de efectivo, método indirecto (NIF B-2). Ver `estados_nif.py`."""
+    cliente = cliente_o_404(ctx, clave)
+    return {"exito": True, **_estado(ctx, cliente, "flujo_efectivo", f)}
+
+
+@router.get("/clientes/{clave}/reportes/cambios-capital")
+def cambios_capital(clave: str, f: FiltrosReporte = Depends(),
+                    ctx: Contexto = Depends(contexto_actual)) -> dict[str, Any]:
+    """Estado de cambios en el capital contable (NIF B-4). Sin comparativo."""
+    cliente = cliente_o_404(ctx, clave)
+    return {"exito": True, **_estado(ctx, cliente, "cambios_capital", f)}
 
 
 def _polizas_detalle(ctx: Contexto, cliente: Cliente, desde: date, hasta: date,

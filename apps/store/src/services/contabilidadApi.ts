@@ -163,6 +163,16 @@ export function obtenerBalanceGeneral(clave: string, f: FiltrosReporte): Promise
   return apiFetch(`${base(clave)}/reportes/balance-general${consulta(filtros(f))}`);
 }
 
+/** NIF B-2, método indirecto (CONTA-NIF). */
+export function obtenerFlujoEfectivo(clave: string, f: FiltrosReporte): Promise<EstadoFinanciero> {
+  return apiFetch(`${base(clave)}/reportes/flujo-efectivo${consulta(filtros(f))}`);
+}
+
+/** NIF B-4 (CONTA-NIF). Sin comparativo: el backend lo ignora. */
+export function obtenerCambiosCapital(clave: string, f: FiltrosReporte): Promise<EstadoFinanciero> {
+  return apiFetch(`${base(clave)}/reportes/cambios-capital${consulta(filtros(f))}`);
+}
+
 export function obtenerPolizasImpresion(
   clave: string, desde: string, hasta: string,
 ): Promise<{ total: number; truncado: boolean; polizas: Poliza[] }> {

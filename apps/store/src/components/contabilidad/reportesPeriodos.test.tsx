@@ -32,6 +32,21 @@ const ER = {
 };
 const BG = { ...ER, reporte: 'balance_general', titulo: 'Balance general', cuadra: false, diferencia: '5.00', columnas: [{ clave: 'importe', etiqueta: 'Saldo' }] };
 
+const FE = {
+  ...ER, reporte: 'flujo_efectivo', titulo: 'Estado de flujos de efectivo', columnas: [{ clave: 'importe', etiqueta: 'Periodo' }],
+  lineas: [
+    { tipo: 'encabezado', clave: 'actividades_operacion', etiqueta: 'Actividades de operación', nivel: 0 },
+    { tipo: 'total', clave: 'variacion_efectivo', etiqueta: 'Incremento (disminución) neto de efectivo', nivel: 0, valores: { importe: '92700.00' } },
+  ],
+  cuadra: true, diferencia: '0.00', cuadre_etiqueta: 'Incremento (disminución) neto de efectivo = efectivo final − inicial',
+};
+const CC = {
+  ...ER, reporte: 'cambios_capital', titulo: 'Estado de cambios en el capital contable',
+  columnas: [{ clave: 'c301', etiqueta: 'Capital social' }, { clave: 'total_capital_contable', etiqueta: 'Total capital contable' }],
+  lineas: [{ tipo: 'total', clave: 'saldo_final_capital', etiqueta: 'Saldos al final del periodo', nivel: 0, valores: { c301: '100000.00', total_capital_contable: '100000.00' } }],
+  cuadra: true, diferencia: '0.00', cuadre_etiqueta: 'Saldo inicial + movimientos = saldo final',
+};
+
 const MESES = Array.from({ length: 12 }, (_, i) => ({
   mes: i + 1, estado: i === 1 ? 'cerrado' : 'abierto', cerrado_en: i === 1 ? '2026-03-02T10:00:00' : null,
   cerrado_por: null, polizas: i === 2 ? 4 : 0,
@@ -54,6 +69,8 @@ beforeEach(() => {
     const ruta = new URL(url).pathname;
     if (ruta.endsWith('/reportes/estado-resultados')) return Response.json(ER);
     if (ruta.endsWith('/reportes/balance-general')) return Response.json(BG);
+    if (ruta.endsWith('/reportes/flujo-efectivo')) return Response.json(FE);
+    if (ruta.endsWith('/reportes/cambios-capital')) return Response.json(CC);
     if (ruta.endsWith('/reportes/excel')) return new Response(new Blob(['xlsx']), { status: 200 });
     if (ruta.endsWith('/cuentas')) return Response.json({ exito: true, cuentas: [] });
     if (ruta.endsWith('/validacion')) return Response.json(VALIDACION);
@@ -111,6 +128,39 @@ describe('P2-05 · Reportes', () => {
     URL.revokeObjectURL = vi.fn();
     fireEvent.click(screen.getByRole('button', { name: /Excel/ }));
     await waitFor(() => expect(peticiones.some((p) => p.url.includes('/reportes/excel?reporte=estado_resultados'))).toBe(true));
+  });
+});
+
+describe('CONTA-NIF · Flujos de efectivo y cambios en el capital', () => {
+  it('el flujo de efectivo pide el comparativo y enseña su propia prueba de cuadre', async () => {
+    render(<ReportesContables clave="taller" nombre="Taller" rfc="X" onVerBalanza={() => undefined} />);
+    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'flujo_efectivo' } });
+    expect(screen.queryByText('Incluir pólizas de cierre')).toBeNull();
+    fireEvent.change(screen.getByDisplayValue('Sin comparativo'), { target: { value: 'periodo_anterior' } });
+    fireEvent.click(screen.getByRole('button', { name: /Generar reporte/ }));
+    const tabla = await screen.findByRole('region', { name: 'Estado de flujos de efectivo' });
+    expect(within(tabla).getByText('Incremento (disminución) neto de efectivo = efectivo final − inicial')).toBeTruthy();
+    const pedido = peticiones.find((p) => p.url.includes('/reportes/flujo-efectivo'))!;
+    expect(pedido.url).toContain('comparar=periodo_anterior');
+  });
+
+  it('cambios en el capital: sin comparativo ni filtro de cuentas, columnas del backend', async () => {
+    render(<ReportesContables clave="taller" nombre="Taller" rfc="X" onVerBalanza={() => undefined} />);
+    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'cambios_capital' } });
+    expect(screen.queryByDisplayValue('Sin comparativo')).toBeNull();
+    expect(screen.queryByDisplayValue('Con saldo o movimiento')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Generar reporte/ }));
+    const tabla = await screen.findByRole('region', { name: 'Estado de cambios en el capital contable' });
+    expect(within(tabla).getByText('Capital social')).toBeTruthy();
+    expect(within(tabla).getByText('Saldos al final del periodo')).toBeTruthy();
+    expect(peticiones.some((p) => p.url.includes('/reportes/cambios-capital'))).toBe(true);
+  });
+
+  it('el estado de resultados no pinta prueba de cuadre', async () => {
+    render(<ReportesContables clave="taller" nombre="Taller" rfc="X" onVerBalanza={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: /Generar reporte/ }));
+    const tabla = await screen.findByRole('region', { name: 'Estado de resultados' });
+    expect(within(tabla).queryByRole('status')).toBeNull();
   });
 });
 

@@ -1985,9 +1985,38 @@ unidad; **obligatorio si `moneda` ≠ MXN**, 422 si falta: el sistema no guarda 
   circulante, 150–199 no circulante, 201–249 pasivo corto plazo, 250–299 largo plazo, 3xx
   capital, 401–402 ingresos, 5xx costo, 6xx gastos (611 → impuestos a la utilidad), 403/702/704
   otros ingresos y productos financieros, 701/703 gastos financieros y otros gastos, 8xx orden.
+- `GET …/reportes/flujo-efectivo` (CONTA-NIF, NIF B-2, método indirecto) → misma forma
+  (columnas `importe`, y con comparativo `comparativo`/`variacion`). Líneas: actividades de
+  operación (`resultado_periodo`, partidas sin flujo, activos y pasivos de operación,
+  `flujo_operacion`), inversión (`flujo_inversion`), financiamiento (`flujo_financiamiento`),
+  `variacion_efectivo`, `efectivo_inicial`, `efectivo_final`. Efecto de cada cuenta =
+  abonos − cargos del periodo. **Clasificación por tabla de código agrupador** (no por
+  sección; detalle en `estados_nif.py`): efectivo 101, 102 y 103.01; sin flujo 171, 172, 183,
+  185, 187, 189, 257, 259, 260; operación 105, 107–121, 201–203, 205–213, 215–218, 253, 255;
+  inversión 103.02, 103.03, 104, 106, 151–170, 173–182, 184, 186, 188, 190, 191;
+  financiamiento 204, 214, 251, 252, 254, 256, 258 y todo 3xx. Sin agrupador numérico: por
+  sección. `"resumen": {"resultado_periodo", "flujo_operacion", "flujo_inversion",
+  "flujo_financiamiento", "variacion_efectivo", "efectivo_inicial", "efectivo_final",
+  "cuentas_de_orden"}, "cuadra", "diferencia", "cuadre_etiqueta"`. Cuadre: variación =
+  efectivo final − inicial (sólo falla si la balanza no cuadra o si las cuentas de orden no
+  netean). La póliza de cierre anual nunca entra (ignora `incluir_cierre`). Criterios
+  pendientes de validar con la contadora: `docs/decisiones-contables.md` §D-C6.
+- `GET …/reportes/cambios-capital` (CONTA-NIF, NIF B-4) → misma forma; las **columnas** son
+  los componentes con importes (`c301` capital social, `c302` patrimonio, `c303` reserva
+  legal, `c304` resultados de ejercicios anteriores, `c305` resultado del ejercicio —incluye
+  las cuentas de resultados sin cerrar—, `c306` otras) más `total_capital_contable`. Líneas
+  (`subtotal`/`total`): `saldo_inicial_capital`, `aumentos_capital` (abonos, en bruto),
+  `disminuciones_capital` (cargos, en bruto), `resultado_integral` (resultado neto del
+  periodo), `saldo_final_capital`. `"resumen": {"capital_inicial", "aumentos",
+  "disminuciones", "resultado_integral", "capital_final", "activo_menos_pasivo"}, "cuadra",
+  "diferencia", "cuadre_etiqueta"`. **Cuadre: capital final = activo − pasivo** de la misma
+  balanza (más el neto de orden): la prueba del balance general. Sin comparativo
+  (`comparativo: null` aunque se pida). Ignora `nivel`, `agrupar`, `solo` e `incluir_cierre`
+  (nunca usa la póliza de cierre: el capital final coincide con el balance general **sin**
+  pólizas de cierre). Criterios: §D-C6.
 - `GET …/reportes/polizas?desde&hasta&estado` → `{"total", "truncado", "polizas": [póliza con
   "movimientos"]}` (máx. 2,000; para imprimir).
-- `GET …/reportes/excel?reporte=balanza|auxiliar|estado_resultados|balance_general|polizas&…`
+- `GET …/reportes/excel?reporte=balanza|auxiliar|estado_resultados|balance_general|flujo_efectivo|cambios_capital|polizas&…`
   (+ `cuenta_id` para `auxiliar`, 422 si falta) → archivo `.xlsx` (openpyxl) con importes
   numéricos en formato `#,##0.00` y sus totales. El PDF se arma en el front (jspdf) con la
   misma respuesta JSON.
