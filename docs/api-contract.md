@@ -1360,11 +1360,15 @@ Mismos filtros. Libro con tres hojas:
 - **Resumen**: por mes, dirección y tipo: vigentes, cancelados y total de los vigentes.
 - **Emitidos** y **Recibidos**: un renglón por CFDI con UUID, Fecha, Tipo, Serie, Folio, RFC y
   nombre de emisor y receptor, Uso CFDI, Método y Forma de pago, Moneda, Subtotal, Descuento,
-  IVA trasladado, IEPS, IVA retenido, ISR retenido, Total, Estatus SAT, Art. 69-B de la
-  contraparte y Origen. Importes como número; al pie, el total **sin cancelados** (escrito como
-  valor, no fórmula). Textos externos pasan por `excel_seguro` (sin inyección de fórmulas).
+  IVA trasladado, IEPS, IVA retenido, ISR retenido, Total (en la moneda del XML), Tipo de cambio,
+  Total MXN, Estatus SAT, Art. 69-B de la contraparte y Origen. Importes como número. Al pie,
+  **un total por tipo** (Ingreso, Egreso, Pago, Nómina…) **en pesos y sin cancelados**, escrito
+  como valor (no fórmula). Las notas de crédito (E) van en su propio renglón: no se restan del
+  ingreso. Un CFDI en moneda extranjera sin `TipoCambio` muestra "sin tipo de cambio", no suma
+  y se avisa al pie. Textos externos pasan por `excel_seguro` (sin inyección de fórmulas).
+- **Resumen** suma `Total MXN` de los vigentes.
 
-`X-Comprobantes` con el conteo. 404 / 422 igual que el ZIP, con tope de **100,000**. Bitácora:
+`X-Comprobantes` con el conteo. 404 / 422 igual que el ZIP, con tope de **30,000**. Bitácora:
 `boveda.exportar_xlsx`.
 
 ### `DELETE /api/v1/boveda/clientes/{clave}/cfdi/{uuid}`

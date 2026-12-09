@@ -155,10 +155,13 @@ def test_excel_hojas_columnas_y_totales_sin_cancelados(cargada):
     assert encabezado == [t for t, _, _ in exportacion.COLUMNAS]
     assert set(_uuids(em)) == {U_ENE, U_FEB, U_CANCELADA, U_PAGO}
     i_total = encabezado.index("Total")
-    pie = [c.value for c in em[em.max_row]]
-    assert pie[0].startswith("Total sin cancelados (3)")
-    # 1160 (enero) + 2320 (febrero) + pago (Total 0): la cancelada no suma.
-    assert pie[i_total] == pytest.approx(3480.00)
+    pies = {f[0]: f for f in em.iter_rows(min_row=2, values_only=True)
+            if str(f[0]).startswith("Total ")}
+    # Un renglón por tipo, en pesos y sin cancelados: 1160 (enero) + 2320 (febrero).
+    ingreso = pies["Total Ingreso en MXN, sin cancelados (2)"]
+    assert ingreso[i_total] == pytest.approx(3480.00)
+    assert ingreso[encabezado.index("Total MXN")] == pytest.approx(3480.00)
+    assert "Total Pago en MXN, sin cancelados (1)" in pies
     fila_ene = next(f for f in em.iter_rows(min_row=2, values_only=True) if f[0] == U_ENE)
     assert isinstance(fila_ene[i_total], (int, float)) and fila_ene[i_total] == 1160.0
     assert fila_ene[encabezado.index("Estatus SAT")] in ("desconocido", "vigente")
@@ -173,6 +176,31 @@ def test_excel_hojas_columnas_y_totales_sin_cancelados(cargada):
     feb_emitidos = next(f for f in filas if f[:3] == ("2026-02", "Emitidos", "Ingreso"))
     assert feb_emitidos[3:5] == (1, 1)  # 1 vigente, 1 cancelado
     assert feb_emitidos[5] == pytest.approx(2320.00)
+
+
+def test_moneda_extranjera_se_convierte_y_sin_tipo_de_cambio_no_suma(api, cargada):
+    dolares = uuid_n(7)
+    sin_tc = uuid_n(8)
+    xml_usd = cfdi(dolares, fecha="2026-03-02T09:00:00").replace(
+        b'Moneda="MXN"', b'Moneda="USD" TipoCambio="20.000000"')
+    xml_sin = cfdi(sin_tc, fecha="2026-03-03T09:00:00").replace(b'Moneda="MXN"', b'Moneda="USD"')
+    assert b'Moneda="USD"' in xml_usd, "el sintético cambió de forma"
+    r = cargada.post(f"{BASE}/taller/cfdi", files=[
+        ("archivos", ("usd.xml", xml_usd, "text/xml")),
+        ("archivos", ("sin.xml", xml_sin, "text/xml"))])
+    assert r.json()["importados"] == 2, r.text
+    wb = _libro(cargada.get(f"{BASE}/taller/exportar/xlsx",
+                            params={"desde": "2026-03-01", "hasta": "2026-03-31",
+                                    "tipo": "I"}).content)
+    em = wb["Emitidos"]
+    enc = [c.value for c in em[1]]
+    filas = {f[0]: f for f in em.iter_rows(min_row=2, values_only=True)}
+    assert filas[dolares][enc.index("Total MXN")] == pytest.approx(23200.00)
+    assert filas[sin_tc][enc.index("Total MXN")] == "sin tipo de cambio"
+    pie = filas["Total Ingreso en MXN, sin cancelados (1)"]
+    assert pie[enc.index("Total MXN")] == pytest.approx(23200.00)
+    assert pie[enc.index("Subtotal")] == pytest.approx(20000.00)
+    assert any(str(k).startswith("1 CFDI en moneda extranjera") for k in filas)
 
 
 def test_excel_no_deja_formulas_de_datos_externos(cargada):

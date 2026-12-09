@@ -6,11 +6,13 @@ al cliente con `cliente_o_404`: el cliente de otro despacho es 404, igual que un
 existe. Contrato en `docs/api-contract.md`, sección "Bóveda de CFDI".
 """
 
+from collections.abc import Iterator
 from datetime import date
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import Response, StreamingResponse
+from starlette.background import BackgroundTask
 
 from app.auditoria import registrar
 from app.boveda_cfdi import calculo, exportacion, servicio
@@ -122,7 +124,8 @@ def _nombre_exportacion(clave: str, filtros: servicio.Filtros, extension: str) -
     partes = ["cfdi", clave, str(filtros.desde or "inicio"), str(filtros.hasta or "hoy")]
     if filtros.direccion:
         partes.append(filtros.direccion)
-    limpio = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in "_".join(partes))
+    limpio = "".join(ch if (ch.isascii() and ch.isalnum()) or ch in "-_" else "-"
+                     for ch in "_".join(partes))
     return f"{limpio}.{extension}"
 
 
@@ -142,18 +145,21 @@ def exportar_zip(
     """
     cliente = cliente_o_404(ctx, clave)
     r = exportacion.zip_de_xml(ctx.db, cliente, filtros)
-    registrar(ctx, "boveda.exportar_zip", "boveda", cliente.clave,
-              {**_detalle_exportacion(filtros), "comprobantes": r.comprobantes,
-               "faltantes": len(r.faltantes)}, cliente)
+    try:
+        registrar(ctx, "boveda.exportar_zip", "boveda", cliente.clave,
+                  {**_detalle_exportacion(filtros), "comprobantes": r.comprobantes,
+                   "faltantes": len(r.faltantes)}, cliente)
+    except Exception:
+        r.archivo.close()
+        raise
 
-    def trozos():
-        try:
-            while bloque := r.archivo.read(1024 * 1024):
-                yield bloque
-        finally:
-            r.archivo.close()
+    def trozos() -> Iterator[bytes]:
+        while bloque := r.archivo.read(1024 * 1024):
+            yield bloque
 
-    return StreamingResponse(trozos(), media_type="application/zip", headers={
+    # El cierre va en la tarea de fondo: corre aunque el cliente corte antes del primer byte.
+    return StreamingResponse(trozos(), media_type="application/zip",
+                             background=BackgroundTask(r.archivo.close), headers={
         "Content-Disposition":
             f'attachment; filename="{_nombre_exportacion(cliente.clave, filtros, "zip")}"',
         "X-Comprobantes": str(r.comprobantes),

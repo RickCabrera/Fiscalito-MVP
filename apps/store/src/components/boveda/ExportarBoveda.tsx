@@ -39,7 +39,8 @@ export default function ExportarBoveda({ clave, filtros, total }: Props) {
       a.href = url;
       a.download = nombreExportacion(clave, formato, filtros);
       a.click();
-      URL.revokeObjectURL(url);
+      // Diferido: revocar en el mismo tick corta la descarga en Safari y Firefox.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo exportar la bóveda.');
     } finally {
