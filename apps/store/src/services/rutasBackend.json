@@ -129,6 +129,18 @@
       ]
     },
     {
+      "path": "/api/v1/boveda/clientes/{clave}/exportar/xlsx",
+      "metodos": [
+        "GET"
+      ]
+    },
+    {
+      "path": "/api/v1/boveda/clientes/{clave}/exportar/zip",
+      "metodos": [
+        "GET"
+      ]
+    },
+    {
       "path": "/api/v1/boveda/clientes/{clave}/facturas-calculo",
       "metodos": [
         "GET"

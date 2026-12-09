@@ -1333,6 +1333,44 @@ El XML **byte por byte** como se subió (`application/xml`, `Content-Disposition
 Antes de entregarlo se verifica su SHA-256 contra el guardado: si no coincide, 500 y no se
 entrega. 404 si el UUID no está en la bóveda de ese cliente.
 
+### `GET /api/v1/boveda/clientes/{clave}/exportar/zip` (SAT-EXP)
+
+Los XML originales de **todo lo que cumple los filtros** (los mismos de la lista: `desde`,
+`hasta`, `tipo`, `direccion`, `rfc`, `estatus`; sin paginar) en un `application/zip`:
+
+```
+Emitidos/AAAA-MM/<UUID>.xml
+Recibidos/AAAA-MM/<UUID>.xml
+listado.xlsx          (el mismo libro de /exportar/xlsx)
+FALTANTES.txt         (sólo si algún XML no se pudo leer del almacén o no coincide con su huella)
+```
+
+Los cancelados **sí** van (se ven y se descargan; sólo dejan de contar en los cálculos). Un
+XML perdido no cancela la exportación: queda en `FALTANTES.txt`. Encabezados:
+`Content-Disposition: attachment; filename="cfdi_<clave>_<desde|inicio>_<hasta|hoy>[_<direccion>].zip"`,
+`X-Comprobantes` (XML incluidos) y `X-Faltantes`. Errores: **404** si no hay comprobantes con
+esos filtros (o el cliente es de otro despacho), **422** si `desde > hasta` o si rebasa el tope
+de **20,000** comprobantes por descarga (el mensaje dice cuántos son y sugiere partir el rango).
+Deja renglón `boveda.exportar_zip` en la bitácora con los filtros y los conteos.
+
+### `GET /api/v1/boveda/clientes/{clave}/exportar/xlsx` (SAT-EXP)
+
+Mismos filtros. Libro con tres hojas:
+
+- **Resumen**: por mes, dirección y tipo: vigentes, cancelados y total de los vigentes.
+- **Emitidos** y **Recibidos**: un renglón por CFDI con UUID, Fecha, Tipo, Serie, Folio, RFC y
+  nombre de emisor y receptor, Uso CFDI, Método y Forma de pago, Moneda, Subtotal, Descuento,
+  IVA trasladado, IEPS, IVA retenido, ISR retenido, Total (en la moneda del XML), Tipo de cambio,
+  Total MXN, Estatus SAT, Art. 69-B de la contraparte y Origen. Importes como número. Al pie,
+  **un total por tipo** (Ingreso, Egreso, Pago, Nómina…) **en pesos y sin cancelados**, escrito
+  como valor (no fórmula). Las notas de crédito (E) van en su propio renglón: no se restan del
+  ingreso. Un CFDI en moneda extranjera sin `TipoCambio` muestra "sin tipo de cambio", no suma
+  y se avisa al pie. Textos externos pasan por `excel_seguro` (sin inyección de fórmulas).
+- **Resumen** suma `Total MXN` de los vigentes.
+
+`X-Comprobantes` con el conteo. 404 / 422 igual que el ZIP, con tope de **30,000**. Bitácora:
+`boveda.exportar_xlsx`.
+
 ### `DELETE /api/v1/boveda/clientes/{clave}/cfdi/{uuid}`
 
 Quita el renglón y el XML del almacenamiento. `{"exito": true, "uuid": "…"}`; 404 si no existe.

@@ -6,13 +6,16 @@ al cliente con `cliente_o_404`: el cliente de otro despacho es 404, igual que un
 existe. Contrato en `docs/api-contract.md`, sección "Bóveda de CFDI".
 """
 
+from collections.abc import Iterator
 from datetime import date
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
+from starlette.background import BackgroundTask
 
-from app.boveda_cfdi import calculo, servicio
+from app.auditoria import registrar
+from app.boveda_cfdi import calculo, exportacion, servicio
 from app.exceptions import FiscalAgentError
 from app.modelos.cfdi import Comprobante
 from app.sat_verificacion import estatus, listas
@@ -113,6 +116,76 @@ def descargar_xml(
         content=datos,
         media_type="application/xml",
         headers={"Content-Disposition": f'attachment; filename="{comp.uuid}.xml"'},
+    )
+
+
+def _nombre_exportacion(clave: str, filtros: servicio.Filtros, extension: str) -> str:
+    """`cfdi_taller_2026-01-01_2026-12-31_emitido.zip`: sólo letras, dígitos, `_`, `-`, `.`."""
+    partes = ["cfdi", clave, str(filtros.desde or "inicio"), str(filtros.hasta or "hoy")]
+    if filtros.direccion:
+        partes.append(filtros.direccion)
+    limpio = "".join(ch if (ch.isascii() and ch.isalnum()) or ch in "-_" else "-"
+                     for ch in "_".join(partes))
+    return f"{limpio}.{extension}"
+
+
+def _detalle_exportacion(filtros: servicio.Filtros) -> dict[str, Any]:
+    return {k: str(v) for k, v in vars(filtros).items() if v}
+
+
+@router.get("/clientes/{clave}/exportar/zip", response_class=StreamingResponse)
+def exportar_zip(
+    clave: str,
+    filtros: servicio.Filtros = Depends(_filtros),
+    ctx: Contexto = Depends(contexto_actual),
+) -> StreamingResponse:
+    """
+    Todos los XML originales que cumplen los filtros en un ZIP:
+    `Emitidos/AAAA-MM/<UUID>.xml`, `Recibidos/AAAA-MM/<UUID>.xml` y `listado.xlsx`.
+    """
+    cliente = cliente_o_404(ctx, clave)
+    r = exportacion.zip_de_xml(ctx.db, cliente, filtros)
+    try:
+        registrar(ctx, "boveda.exportar_zip", "boveda", cliente.clave,
+                  {**_detalle_exportacion(filtros), "comprobantes": r.comprobantes,
+                   "faltantes": len(r.faltantes)}, cliente)
+    except Exception:
+        r.archivo.close()
+        raise
+
+    def trozos() -> Iterator[bytes]:
+        while bloque := r.archivo.read(1024 * 1024):
+            yield bloque
+
+    # El cierre va en la tarea de fondo: corre aunque el cliente corte antes del primer byte.
+    return StreamingResponse(trozos(), media_type="application/zip",
+                             background=BackgroundTask(r.archivo.close), headers={
+        "Content-Disposition":
+            f'attachment; filename="{_nombre_exportacion(cliente.clave, filtros, "zip")}"',
+        "X-Comprobantes": str(r.comprobantes),
+        "X-Faltantes": str(len(r.faltantes)),
+    })
+
+
+@router.get("/clientes/{clave}/exportar/xlsx")
+def exportar_xlsx(
+    clave: str,
+    filtros: servicio.Filtros = Depends(_filtros),
+    ctx: Contexto = Depends(contexto_actual),
+) -> Response:
+    """Listado de los CFDI que cumplen los filtros: hojas Resumen, Emitidos y Recibidos."""
+    cliente = cliente_o_404(ctx, clave)
+    datos, n = exportacion.excel_listado(ctx.db, cliente, filtros)
+    registrar(ctx, "boveda.exportar_xlsx", "boveda", cliente.clave,
+              {**_detalle_exportacion(filtros), "comprobantes": n}, cliente)
+    return Response(
+        content=datos,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition":
+                f'attachment; filename="{_nombre_exportacion(cliente.clave, filtros, "xlsx")}"',
+            "X-Comprobantes": str(n),
+        },
     )
 
 

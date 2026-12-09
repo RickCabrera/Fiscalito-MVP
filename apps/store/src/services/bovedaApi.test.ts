@@ -12,7 +12,8 @@ vi.mock('./firebase', () => ({
 }));
 
 const {
-  borrarCfdi, consultaDeFiltros, descargarXml, importarCfdi, listarCfdi, resumenBoveda,
+  borrarCfdi, consultaDeFiltros, descargarXml, exportarBoveda, importarCfdi, listarCfdi,
+  nombreExportacion, resumenBoveda,
 } = await import('./bovedaApi');
 
 interface Peticion { url: string; init: RequestInit }
@@ -81,5 +82,29 @@ describe('bovedaApi', () => {
     responder(JSON.stringify({ exito: false, error: "No existe el cliente 'x' en tu despacho." }),
       'application/json', 404);
     await expect(listarCfdi('x')).rejects.toThrow(/No existe el cliente/);
+  });
+
+  it('exporta ZIP o Excel con los filtros y sin la paginación', async () => {
+    responder('PK\u0003\u0004', 'application/zip');
+    const blob = await exportarBoveda('taller', 'zip', {
+      desde: '2026-01-01', hasta: '2026-01-31', direccion: 'emitido', tipo: '', pagina: 3, por_pagina: 50,
+    });
+    expect(blob.size).toBeGreaterThan(0);
+    const u = new URL(peticiones[0].url);
+    expect(u.pathname).toBe('/api/v1/boveda/clientes/taller/exportar/zip');
+    expect(Object.fromEntries(u.searchParams)).toEqual({
+      desde: '2026-01-01', hasta: '2026-01-31', direccion: 'emitido',
+    });
+    expect((peticiones[0].init.headers as Record<string, string>).Authorization).toBe('Bearer token-de-prueba');
+
+    await exportarBoveda('taller', 'xlsx');
+    expect(new URL(peticiones[1].url).pathname).toBe('/api/v1/boveda/clientes/taller/exportar/xlsx');
+    expect(new URL(peticiones[1].url).search).toBe('');
+  });
+
+  it('nombreExportacion coincide con el del servidor', () => {
+    expect(nombreExportacion('taller', 'zip')).toBe('cfdi_taller_inicio_hoy.zip');
+    expect(nombreExportacion('mi cliente', 'xlsx', { desde: '2026-02-01', hasta: '2026-02-28', direccion: 'recibido' }))
+      .toBe('cfdi_mi-cliente_2026-02-01_2026-02-28_recibido.xlsx');
   });
 });

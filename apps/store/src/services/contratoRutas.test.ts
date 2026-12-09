@@ -239,6 +239,8 @@ const LLAMADAS: Record<string, Record<string, () => Promise<unknown>>> = {
     importarCfdi: () => bovedaApi.importarCfdi('taller', []),
     listarCfdi: () => bovedaApi.listarCfdi('taller', { tipo: 'I', pagina: 2 }),
     descargarXml: () => bovedaApi.descargarXml('taller', 'AAAA-BBBB'),
+    // SAT-EXP: la bóveda en bloque.
+    exportarBoveda: () => bovedaApi.exportarBoveda('taller', 'zip', { desde: '2026-01-01' }),
     borrarCfdi: () => bovedaApi.borrarCfdi('taller', 'AAAA-BBBB'),
     resumenBoveda: () => bovedaApi.resumenBoveda('taller'),
     // P1-06: los CFDI del periodo en la forma de los cálculos.
@@ -456,9 +458,12 @@ const HELPERS_PUROS = new Set([
 
 /**
  * Exenciones **por módulo**, no por nombre: `HELPERS_PUROS` es global, y eximir ahí
- * un nombre lo eximiría en todos los módulos. Hoy no hay ninguna.
+ * un nombre lo eximiría en todos los módulos.
  */
-const PUROS_POR_MODULO: Record<string, Set<string>> = {};
+const PUROS_POR_MODULO: Record<string, Set<string>> = {
+  // SAT-EXP: arma el nombre del archivo exportado. No pega al backend.
+  'bovedaApi.ts': new Set(['nombreExportacion']),
+};
 
 function funcionesQueDeberianPegar(
   modulo: Record<string, unknown>,

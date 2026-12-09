@@ -6110,6 +6110,357 @@
         }
       }
     },
+    "/api/v1/boveda/clientes/{clave}/exportar/zip": {
+      "get": {
+        "tags": [
+          "boveda"
+        ],
+        "summary": "Exportar Zip",
+        "description": "Todos los XML originales que cumplen los filtros en un ZIP:\n`Emitidos/AAAA-MM/<UUID>.xml`, `Recibidos/AAAA-MM/<UUID>.xml` y `listado.xlsx`.",
+        "operationId": "exportar_zip_api_v1_boveda_clientes__clave__exportar_zip_get",
+        "parameters": [
+          {
+            "name": "clave",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Clave"
+            }
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Fecha inicial (inclusive), AAAA-MM-DD",
+              "title": "Desde"
+            },
+            "description": "Fecha inicial (inclusive), AAAA-MM-DD"
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Fecha final (inclusive), AAAA-MM-DD",
+              "title": "Hasta"
+            },
+            "description": "Fecha final (inclusive), AAAA-MM-DD"
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "I",
+                    "E",
+                    "P",
+                    "N",
+                    "T"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo"
+            }
+          },
+          {
+            "name": "direccion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "emitido",
+                    "recibido"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direccion"
+            }
+          },
+          {
+            "name": "rfc",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 13
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "RFC de la contraparte",
+              "title": "Rfc"
+            },
+            "description": "RFC de la contraparte"
+          },
+          {
+            "name": "estatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "vigente",
+                    "cancelado",
+                    "desconocido"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estatus"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/boveda/clientes/{clave}/exportar/xlsx": {
+      "get": {
+        "tags": [
+          "boveda"
+        ],
+        "summary": "Exportar Xlsx",
+        "description": "Listado de los CFDI que cumplen los filtros: hojas Resumen, Emitidos y Recibidos.",
+        "operationId": "exportar_xlsx_api_v1_boveda_clientes__clave__exportar_xlsx_get",
+        "parameters": [
+          {
+            "name": "clave",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Clave"
+            }
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Fecha inicial (inclusive), AAAA-MM-DD",
+              "title": "Desde"
+            },
+            "description": "Fecha inicial (inclusive), AAAA-MM-DD"
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Fecha final (inclusive), AAAA-MM-DD",
+              "title": "Hasta"
+            },
+            "description": "Fecha final (inclusive), AAAA-MM-DD"
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "I",
+                    "E",
+                    "P",
+                    "N",
+                    "T"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo"
+            }
+          },
+          {
+            "name": "direccion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "emitido",
+                    "recibido"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direccion"
+            }
+          },
+          {
+            "name": "rfc",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 13
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "RFC de la contraparte",
+              "title": "Rfc"
+            },
+            "description": "RFC de la contraparte"
+          },
+          {
+            "name": "estatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "vigente",
+                    "cancelado",
+                    "desconocido"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estatus"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/boveda/clientes/{clave}/cfdi/{uuid}": {
       "delete": {
         "tags": [

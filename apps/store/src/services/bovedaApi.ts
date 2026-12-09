@@ -116,6 +116,35 @@ export function descargarXml(clave: string, uuid: string): Promise<Blob> {
   return apiArchivo(`${base(clave)}/cfdi/${encodeURIComponent(uuid)}/xml`);
 }
 
+export type FormatoExportacion = 'zip' | 'xlsx';
+
+/**
+ * Todo lo que cumple los filtros en un solo archivo (SAT-EXP): ZIP con los XML por
+ * `Emitidos/AAAA-MM` y `Recibidos/AAAA-MM` más `listado.xlsx`, o sólo el Excel.
+ * La paginación no aplica: se exporta el conjunto completo.
+ */
+export function exportarBoveda(
+  clave: string,
+  formato: FormatoExportacion,
+  filtros: FiltrosBoveda = {},
+): Promise<Blob> {
+  const sinPaginar: FiltrosBoveda = { ...filtros, pagina: undefined, por_pagina: undefined };
+  return apiArchivo(`${base(clave)}/exportar/${formato}${consultaDeFiltros(sinPaginar)}`, {
+    timeoutMs: 300000,
+  });
+}
+
+/** Mismo nombre que pone el servidor: `cfdi_<clave>_<desde>_<hasta>[_<dirección>].<ext>`. */
+export function nombreExportacion(
+  clave: string,
+  formato: FormatoExportacion,
+  filtros: FiltrosBoveda = {},
+): string {
+  const partes = ['cfdi', clave, filtros.desde || 'inicio', filtros.hasta || 'hoy'];
+  if (filtros.direccion) partes.push(filtros.direccion);
+  return `${partes.join('_').replace(/[^A-Za-z0-9_-]/g, '-')}.${formato}`;
+}
+
 export function borrarCfdi(clave: string, uuid: string): Promise<{ exito: boolean; uuid: string }> {
   return apiFetch(`${base(clave)}/cfdi/${encodeURIComponent(uuid)}`, { method: 'DELETE' });
 }
