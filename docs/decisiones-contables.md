@@ -81,6 +81,41 @@ resultado del ejercicio en capital. La póliza `cierre:<año>:balance` no entra:
 interno para reabrir el 1 de enero y dejaría toda la balanza en cero. Confirmar con la
 contadora que es lo que espera el SAT en el mes 13.
 
+## §D-C6 · Flujo de efectivo y cambios en el capital: criterios — ABIERTA (CONTA-NIF, 2026-12-09)
+
+**Contexto.** CONTA-NIF agrega el estado de flujos de efectivo (NIF B-2, método indirecto) y
+el de cambios en el capital contable (NIF B-4), desde la balanza (`app/contabilidad/
+estados_nif.py` y `capital_contable.py`). La clasificación va por una tabla explícita de
+código agrupador SAT → rubro (operación, inversión o financiamiento). Algunos criterios no los
+resuelve el código: **los tiene que confirmar la contadora**.
+
+**Tomado por ahora (cámbialo si la contadora dice otra cosa):**
+
+1. **Equivalentes de efectivo** = 101, 102 y sólo **103.01** (inversiones temporales). 103.02
+   (fideicomisos) y 103.03 (otras inversiones) van a inversión, porque no cumplen por sí
+   solas la definición de la B-2 (alta liquidez, vencimiento ≤ 3 meses). *¿Hay clientes con
+   fideicomisos o inversiones a la vista que deban contar como efectivo?*
+2. **El flujo parte de la utilidad neta**, no de la utilidad antes de impuestos, y **no separa
+   intereses ni ISR pagados**. La B-2 pide partir de la utilidad antes de impuestos y presentar
+   el ISR pagado aparte. Las cuentas de balance no dicen cuánto se pagó: habría que tomarlo de
+   las pólizas de egreso o de las declaraciones. *¿Se necesita para los clientes que dictaminan
+   o presentan estados a bancos?*
+3. **Ventas o bajas de activo fijo**: el cargo a la depreciación acumulada (171) resta en
+   operación y la utilidad o pérdida en venta no se elimina del resultado. El neto es correcto;
+   la separación entre operación e inversión de esa venta, no. *¿Se identifica la póliza de
+   venta de activo para reclasificar?*
+4. **B-4 en bruto**: aumentos = abonos y disminuciones = cargos de cada componente del capital,
+   no por concepto (aportaciones, reembolsos, dividendos, traspasos), y sin ORI separado. *¿Se
+   necesita el detalle por concepto? Requeriría marcar el concepto en la póliza.*
+5. **Pólizas de cierre anual**: ninguno de los dos estados las usa, aunque se pida
+   `incluir_cierre`. En este sistema el cierre salda también las cuentas de balance (las reabre
+   la apertura del 1 de enero), y con él el capital del 31 de diciembre saldría en cero.
+
+**Cuadres.** El flujo cuadra contra la variación real de caja y bancos. Esa prueba sólo falla si
+la balanza no cuadra o si las cuentas de orden no netean: lo que importa es la clasificación.
+El B-4 cuadra contra activo − pasivo de la misma balanza (la prueba del balance general), no
+contra sí mismo.
+
 ## Facturación y suscripciones (P5) — abiertas tras el revisor (2026-10-21)
 
 Corregido: el borrador RESICO PF → PM retiene IVA 2/3 además del ISR 1.25 %; IVA trasladado sólo

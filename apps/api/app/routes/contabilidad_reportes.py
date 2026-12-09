@@ -18,7 +18,15 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.auditoria import registrar
-from app.contabilidad import balanza, cierre, estados_nif, excel, polizas, reportes
+from app.contabilidad import (
+    balanza,
+    capital_contable,
+    cierre,
+    estados_nif,
+    excel,
+    polizas,
+    reportes,
+)
 from app.exceptions import FiscalAgentError
 from app.modelos.nucleo import Cliente
 from app.tenancy import ROLES_CONTABLES, Contexto, cliente_o_404, contexto_actual, exigir_rol
@@ -61,7 +69,7 @@ def _estado(ctx: Contexto, cliente: Cliente, reporte: str, f: FiltrosReporte) ->
     if reporte == "flujo_efectivo":
         return estados_nif.flujo_efectivo(ctx.db, cliente, f.desde, f.hasta, f.opciones)
     if reporte == "cambios_capital":
-        return estados_nif.cambios_capital(ctx.db, cliente, f.desde, f.hasta, f.opciones)
+        return capital_contable.cambios_capital(ctx.db, cliente, f.desde, f.hasta, f.opciones)
     return reportes.balance_general(ctx.db, cliente, f.hasta, f.opciones, desde=f.desde)
 
 

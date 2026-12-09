@@ -2,7 +2,7 @@
 Estados financieros que completan el juego de la NIF B-1, desde la balanza.
 
 - **Estado de flujos de efectivo** (NIF B-2, método indirecto).
-- **Estado de cambios en el capital contable** (NIF B-4).
+- **Estado de cambios en el capital contable** (NIF B-4): `capital_contable.py`.
 
 El estado de resultados (NIF B-3) y el balance general (NIF B-6) están en `reportes.py`;
 estos dos usan la misma fuente (`balanza.totales_por_cuenta`), la misma clasificación por
@@ -12,42 +12,48 @@ sin cambios.
 
 FLUJO DE EFECTIVO (método indirecto)
 ------------------------------------
-Efectivo y equivalentes = cuentas afectables con agrupador 101 (caja), 102 (bancos) y
-103 (inversiones temporales, son de activo circulante). Para cualquier otra cuenta de
-balance, su efecto en el efectivo del periodo es `abonos − cargos`: si los clientes suben
-(cargo), el efectivo baja; si los proveedores suben (abono), el efectivo sube. Como en una
-balanza cuadrada Σ(cargos − abonos) = 0 en todas las cuentas, la suma de los efectos es
-exactamente la variación del efectivo. Esa es la prueba de `cuadra`. Clasificación:
+Para cualquier cuenta de balance que no sea efectivo, su efecto en el efectivo del periodo es
+`abonos − cargos`: si los clientes suben (cargo), el efectivo baja; si los proveedores suben
+(abono), el efectivo sube. Como en una balanza cuadrada Σ(cargos − abonos) = 0, la suma de los
+efectos es la variación del efectivo. Por eso `cuadra` sólo falla si la balanza no cuadra o
+si hay cuentas de orden que no netean: el valor del estado está en la CLASIFICACIÓN, no en el
+cuadre.
 
-- Operación: el resultado neto del periodo (cuentas de resultados); las **partidas sin flujo**
-  (variación de la depreciación 171, del deterioro 172 y de la amortización acumulada 183);
-  y el **capital de trabajo** (activo circulante sin efectivo y pasivo a corto plazo).
-- Inversión: el resto del activo no circulante.
-- Financiamiento: pasivo a largo plazo y capital contable.
-- Las cuentas de orden no se usan (van en pares que netean cero). Si no netean, su neto
-  queda en la diferencia del cuadre.
+La clasificación es una tabla explícita por código agrupador del SAT (`RUBRO_POR_AGRUPADOR`,
+NIF B-2 §§ 30-45), no por sección del balance. Por ejemplo, un préstamo bancario a corto
+plazo (204) es financiamiento aunque sea pasivo a corto:
+
+- Efectivo y equivalentes: 101, 102 y **sólo 103.01** (inversiones temporales). 103.02
+  (fideicomisos) y 103.03 (otras inversiones) no cumplen por sí solas la definición de
+  equivalente (alta liquidez, vencimiento ≤ 3 meses): van a inversión (§D-C6).
+- Operación, partidas sin flujo: 171, 172 y 183 (depreciación, deterioro y amortización
+  acumuladas); 185, 187 y 189 (impuestos y PTU diferidos activos, deterioro de inversiones);
+  257, 259 y 260 (PTU e impuestos diferidos, pasivos diferidos).
+- Operación, activos y pasivos de operación: 105 y 107 a 121 (clientes, deudores, estimaciones,
+  pagos anticipados, impuestos, inventarios, anticipos), 201 a 203, 205 a 213 y 215 a 218
+  (proveedores, acreedores, impuestos, provisiones de nómina, PTU por pagar), 253 y 255
+  (cobros anticipados y beneficios a empleados a largo plazo).
+- Inversión: 103.02, 103.03, 104, 106 (préstamos otorgados), 151 a 170, 173 a 182, 184, 186,
+  188, 190 y 191 (activo fijo, intangibles, depósitos, inversiones permanentes).
+- Financiamiento: 204 y 254 (instrumentos financieros), 214 (dividendos por pagar), 251,
+  252, 256 y 258 (deudas a largo plazo) y todo el capital contable (3xx).
+- Si la cuenta no tiene agrupador numérico o su mayor no está en la tabla, se usa su sección:
+  activo circulante y pasivo a corto → operación; activo no circulante → inversión; pasivo a
+  largo y capital → financiamiento.
+- Las cuentas de orden no se usan (van en pares que netean cero). Si no netean, su neto queda
+  en la diferencia del cuadre.
 
 Las pólizas de cierre anual NUNCA entran a este estado, aunque se pida `incluir_cierre`: el
 cierre sólo pasa el resultado a capital y no mueve efectivo.
 
-SIMPLIFICACIONES: el primer renglón es la utilidad neta, no la utilidad antes de impuestos
-de la NIF B-2 §50, y no separa los intereses ni el ISR pagados. Para separarlos haría falta
-conocer el flujo de cada pago (las cuentas de balance no lo dicen). Esto se deja abierto
-para la revisión de la contadora (ver `docs/api-contract.md`).
+SIMPLIFICACIONES (decisión abierta §D-C6 en `docs/decisiones-contables.md`):
+- El primer renglón es la utilidad neta, no la utilidad antes de impuestos de la NIF B-2, y
+  no separa los intereses ni el ISR pagados (las cuentas de balance no dicen cuánto se pagó).
+- Venta o baja de activo fijo: el cargo a la depreciación acumulada resta en operación, y la
+  utilidad o pérdida en venta no se elimina del resultado. El neto del periodo es correcto;
+  la separación entre operación e inversión de esa venta, no.
 
-CAMBIOS EN EL CAPITAL CONTABLE
-------------------------------
-Una columna por componente del capital, según el agrupador SAT del mayor: 301 capital
-social, 302 patrimonio, 303 reserva legal, 304 resultados de ejercicios anteriores, 305
-resultado del ejercicio (más las cuentas de resultados que aún no se cierran) y 306 otras.
-Un agrupador de capital que no está en la lista, o que no es numérico, va a 306. Renglones:
-saldos al inicio, aumentos (abonos), disminuciones (cargos), resultado integral del periodo
-(movimiento de las cuentas de resultados) y saldos al final. El total de los saldos al final
-es el "Total capital contable" del balance general al mismo `hasta`: así se comprueba.
-Igual que en el flujo, la póliza de cierre anual NO entra aunque se pida `incluir_cierre`: en
-este sistema el cierre salda TODAS las cuentas (también las de balance, que reabre la póliza
-de apertura del 1 de enero), así que con ella el capital final del 31 de diciembre saldría en
-cero. El traspaso del resultado a 304 se ve en el periodo de la apertura del año siguiente.
+El estado de cambios en el capital contable (NIF B-4) está en `capital_contable.py`.
 """
 
 from __future__ import annotations
@@ -61,6 +67,7 @@ from sqlalchemy.orm import Session
 from app.contabilidad import catalogo
 from app.contabilidad.asientos import CERO
 from app.contabilidad.balanza import totales_por_cuenta
+from app.contabilidad.estados_nif_etiquetas import ETIQUETAS_NIF
 from app.contabilidad.reportes import (
     ETIQUETAS,
     Agregador,
@@ -76,9 +83,25 @@ from app.exceptions import FiscalAgentError
 from app.modelos.contabilidad import CuentaContable
 from app.modelos.nucleo import Cliente
 
-EFECTIVO = {101, 102, 103}
-SIN_FLUJO = {171, 172, 183}
-COMPONENTES = ("c301", "c302", "c303", "c304", "c305", "c306")
+
+def _rango(a: int, b: int) -> set[int]:
+    return set(range(a, b + 1))
+
+
+# NIF B-2 por código agrupador del SAT (Anexo 24). Ver el docstring del módulo.
+RUBRO_POR_AGRUPADOR: dict[int, str] = {
+    101: "efectivo", 102: "efectivo",
+    **dict.fromkeys({171, 172, 183, 185, 187, 189, 257, 259, 260}, "sin_flujo"),
+    **dict.fromkeys({105, *_rango(107, 121), *_rango(201, 203), *_rango(205, 213),
+                     *_rango(215, 218), 253, 255}, "capital_trabajo"),
+    **dict.fromkeys({104, 106, *_rango(151, 170), *_rango(173, 182), 184, 186, 188, 190, 191},
+                    "inversion"),
+    **dict.fromkeys({204, 214, 251, 252, 254, 256, 258}, "financiamiento"),
+}
+EQUIVALENTES = ("103.01",)  # sólo inversiones temporales (§D-C6)
+POR_SECCION = {"activo_circulante": "capital_trabajo", "pasivo_corto": "capital_trabajo",
+               "activo_no_circulante": "inversion", "pasivo_largo": "financiamiento",
+               "capital": "financiamiento"}
 RESULTADOS = {"ingresos", "costo", "gastos", "otros_ingresos", "otros_gastos", "impuestos"}
 
 
@@ -90,20 +113,40 @@ def _validar(desde: date, hasta: date, op: Opciones) -> None:
 
 def rubro_flujo(cuenta: CuentaContable) -> str | None:
     """`efectivo`, `resultado`, `sin_flujo`, `capital_trabajo`, `inversion`, `financiamiento`
-    o None (cuentas de orden)."""
+    o None (cuentas de orden). Tabla por agrupador; si no aplica, por sección."""
     sec = seccion(cuenta)
-    mayor = _mayor(cuenta)
     if sec in RESULTADOS:
         return "resultado"
-    if sec == "activo_circulante":
-        return "efectivo" if mayor in EFECTIVO else "capital_trabajo"
-    if sec == "pasivo_corto":
-        return "capital_trabajo"
-    if sec == "activo_no_circulante":
-        return "sin_flujo" if mayor in SIN_FLUJO else "inversion"
-    if sec in ("pasivo_largo", "capital"):
+    if sec == "orden":
+        return None
+    mayor = _mayor(cuenta)
+    if mayor == 103:
+        codigo = cuenta.codigo_agrupador or ""
+        return "efectivo" if codigo.startswith(EQUIVALENTES) else "inversion"
+    if mayor is not None and 300 <= mayor < 400:
         return "financiamiento"
-    return None
+    if mayor in RUBRO_POR_AGRUPADOR:
+        return RUBRO_POR_AGRUPADOR[mayor]
+    return POR_SECCION.get(sec)
+
+
+def _etiquetas(idioma: str) -> dict[str, str]:
+    return {**ETIQUETAS[idioma], **ETIQUETAS_NIF[idioma]}
+
+
+class _Presentador(Presentador):
+    """El de `reportes.py`, con las etiquetas de estos dos estados."""
+
+    def __init__(self, op: Opciones, columnas: list[str]) -> None:
+        super().__init__(op, columnas)
+        self.t = _etiquetas(op.idioma)
+
+
+def _encabezado_nif(op: Opciones, cliente: Cliente, reporte: str, desde: date, hasta: date,
+                    comp: tuple[date, date] | None) -> dict[str, Any]:
+    """`reportes._encabezado` con el título de este módulo."""
+    return {**_encabezado(op, cliente, "estado_resultados", desde, hasta, comp),
+            "reporte": reporte, "titulo": ETIQUETAS_NIF[op.idioma][reporte]}
 
 
 class _AgregadorFlujo(Agregador):
@@ -153,8 +196,8 @@ def flujo_efectivo(db: Session, cliente: Cliente, desde: date, hasta: date,
     caja = {"importe": _cargar_flujo(ag, db, cliente, desde, hasta, "importe")}
     if comp:
         caja["comparativo"] = _cargar_flujo(ag, db, cliente, *comp, "comparativo")
-    p = Presentador(op, columnas)
-    t = ETIQUETAS[op.idioma]
+    p = _Presentador(op, columnas)
+    t = _etiquetas(op.idioma)
 
     def valores(sec: str) -> dict[str, Decimal]:
         return {c: ag.total(sec, c) for c in datos}
@@ -187,7 +230,7 @@ def flujo_efectivo(db: Session, cliente: Cliente, desde: date, hasta: date,
     real = caja["importe"]["final"] - caja["importe"]["inicial"]
     diferencia = real - variacion["importe"]
     return {
-        **_encabezado(op, cliente, "flujo_efectivo", desde, hasta, comp),
+        **_encabezado_nif(op, cliente, "flujo_efectivo", desde, hasta, comp),
         "columnas": p.columnas_dict(), "lineas": p.lineas,
         "resumen": {
             "resultado_periodo": p.importe(ag.total("resultado", "importe")),
@@ -202,69 +245,4 @@ def flujo_efectivo(db: Session, cliente: Cliente, desde: date, hasta: date,
         "cuadra": diferencia == 0, "diferencia": p.importe(diferencia),
         "cuadre_etiqueta": t["variacion_efectivo"] + " = efectivo final − inicial"
         if op.idioma == "es" else "Net change = ending − beginning cash",
-    }
-
-
-def componente(cuenta: CuentaContable) -> str:
-    """La columna del estado de cambios en el capital de una cuenta de capital o resultados."""
-    if seccion(cuenta) in RESULTADOS:
-        return "c305"
-    mayor = _mayor(cuenta)
-    clave = f"c{mayor}"
-    return clave if clave in COMPONENTES else "c306"
-
-
-def cambios_capital(db: Session, cliente: Cliente, desde: date, hasta: date,
-                    op: Opciones) -> dict[str, Any]:
-    """Estado de cambios en el capital contable del periodo (sin comparativo)."""
-    _validar(desde, hasta, op)
-    op.comparar = "ninguno"
-    por_id = {c.id: c for c in catalogo.cuentas(db, cliente)}
-    hojas = totales_por_cuenta(db, cliente, desde, hasta, incluir_cierre=False)
-    renglones = ("inicial", "aumentos", "disminuciones", "resultado", "final")
-    m: dict[str, dict[str, Decimal]] = {r: {c: CERO for c in COMPONENTES} for r in renglones}
-    for cid, t in hojas.items():
-        cuenta = por_id.get(cid)
-        if cuenta is None:
-            continue
-        sec = seccion(cuenta)
-        if sec != "capital" and sec not in RESULTADOS:
-            continue
-        col = componente(cuenta)
-        # Capital y resultados se presentan con saldo acreedor positivo.
-        m["inicial"][col] += -t.inicial
-        m["final"][col] += -t.final
-        if sec in RESULTADOS:
-            m["resultado"][col] += t.abonos - t.cargos
-        else:
-            m["aumentos"][col] += t.abonos
-            m["disminuciones"][col] -= t.cargos
-    usados = [c for c in COMPONENTES if any(m[r][c] for r in renglones)] or ["c301"]
-    columnas = [*usados, "total_capital_contable"]
-    for r in renglones:
-        m[r]["total_capital_contable"] = sum((m[r][c] for c in usados), CERO)
-    p = Presentador(op, columnas)
-    t = ETIQUETAS[op.idioma]
-    claves = {"inicial": "saldo_inicial_capital", "aumentos": "aumentos_capital",
-              "disminuciones": "disminuciones_capital", "resultado": "resultado_integral",
-              "final": "saldo_final_capital"}
-    for r in renglones:
-        p.total(claves[r], m[r], tipo="total" if r == "final" else "subtotal")
-    # Prueba interna: inicial + movimientos = final, por componente.
-    diferencia = sum(
-        (m["inicial"][c] + m["aumentos"][c] + m["disminuciones"][c] + m["resultado"][c]
-         - m["final"][c] for c in usados), CERO)
-    return {
-        **_encabezado(op, cliente, "cambios_capital", desde, hasta, None),
-        "columnas": [{"clave": c, "etiqueta": t[c]} for c in columnas], "lineas": p.lineas,
-        "resumen": {
-            "capital_inicial": p.importe(m["inicial"]["total_capital_contable"]),
-            "aumentos": p.importe(m["aumentos"]["total_capital_contable"]),
-            "disminuciones": p.importe(m["disminuciones"]["total_capital_contable"]),
-            "resultado_integral": p.importe(m["resultado"]["total_capital_contable"]),
-            "capital_final": p.importe(m["final"]["total_capital_contable"]),
-        },
-        "cuadra": diferencia == 0, "diferencia": p.importe(diferencia),
-        "cuadre_etiqueta": "Saldo inicial + movimientos = saldo final"
-        if op.idioma == "es" else "Opening + movements = closing",
     }
