@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { FileSpreadsheet, FileText, Loader, Scale } from 'lucide-react';
 import {
   descargarExcel, listarCuentas, obtenerAuxiliar, obtenerBalanceGeneral, obtenerBalanza,
-  obtenerEstadoResultados, obtenerPolizasImpresion,
+  obtenerCambiosCapital, obtenerEstadoResultados, obtenerFlujoEfectivo, obtenerPolizasImpresion,
   type Auxiliar, type Balanza, type Cuenta, type EstadoFinanciero, type FiltrosReporte, type Poliza, type TipoReporte,
 } from '../../services/contabilidadApi';
 import { pdfAuxiliar, pdfBalanza, pdfEstadoFinanciero, pdfPolizas, type ClientePdf } from '../../services/pdfExportContabilidad';
@@ -74,6 +74,8 @@ export default function ReportesContables({ clave, nombre, rfc, onVerBalanza }: 
       const { desde, hasta } = filtros;
       if (reporte === 'estado_resultados') setDatos({ tipo: 'estado', datos: await obtenerEstadoResultados(clave, filtros) });
       else if (reporte === 'balance_general') setDatos({ tipo: 'estado', datos: await obtenerBalanceGeneral(clave, filtros) });
+      else if (reporte === 'flujo_efectivo') setDatos({ tipo: 'estado', datos: await obtenerFlujoEfectivo(clave, filtros) });
+      else if (reporte === 'cambios_capital') setDatos({ tipo: 'estado', datos: await obtenerCambiosCapital(clave, filtros) });
       else if (reporte === 'balanza') setDatos({ tipo: 'balanza', datos: await obtenerBalanza(clave, desde, hasta, filtros.nivel, filtros.solo) });
       else if (reporte === 'auxiliar') setDatos({ tipo: 'auxiliar', datos: { ...(await obtenerAuxiliar(clave, cuentaId!, desde, hasta)), desde, hasta } });
       else setDatos({ tipo: 'polizas', datos: await obtenerPolizasImpresion(clave, desde, hasta) });

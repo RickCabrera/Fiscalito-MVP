@@ -80,10 +80,15 @@ export function enArbol(cuentas: Cuenta[]): Cuenta[] {
 export const REPORTES: { id: TipoReporte; nombre: string }[] = [
   { id: 'estado_resultados', nombre: 'Estado de resultados' },
   { id: 'balance_general', nombre: 'Balance general' },
+  { id: 'flujo_efectivo', nombre: 'Flujos de efectivo' },
+  { id: 'cambios_capital', nombre: 'Cambios en el capital contable' },
   { id: 'balanza', nombre: 'Balanza de comprobación' },
   { id: 'auxiliar', nombre: 'Auxiliar de cuenta' },
   { id: 'polizas', nombre: 'Impresión de pólizas' },
 ];
+
+/** Los reportes que se pintan como `EstadoFinanciero` (tabla, Excel y PDF comunes). */
+export const ESTADOS: TipoReporte[] = ['estado_resultados', 'balance_general', 'flujo_efectivo', 'cambios_capital'];
 
 export const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
   'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];

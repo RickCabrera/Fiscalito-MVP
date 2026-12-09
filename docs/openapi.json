@@ -11839,6 +11839,404 @@
         }
       }
     },
+    "/api/v1/contabilidad/clientes/{clave}/reportes/flujo-efectivo": {
+      "get": {
+        "tags": [
+          "contabilidad"
+        ],
+        "summary": "Flujo Efectivo",
+        "description": "Estado de flujos de efectivo, método indirecto (NIF B-2). Ver `estados_nif.py`.",
+        "operationId": "flujo_efectivo_api_v1_contabilidad_clientes__clave__reportes_flujo_efectivo_get",
+        "parameters": [
+          {
+            "name": "clave",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Clave"
+            }
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Desde"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Hasta"
+            }
+          },
+          {
+            "name": "nivel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 10,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Nivel"
+            }
+          },
+          {
+            "name": "solo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "con_movimiento",
+                "con_saldo_o_movimiento",
+                "todas"
+              ],
+              "type": "string",
+              "default": "con_saldo_o_movimiento",
+              "title": "Solo"
+            }
+          },
+          {
+            "name": "agrupar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "cuenta",
+                "agrupador"
+              ],
+              "type": "string",
+              "default": "cuenta",
+              "title": "Agrupar"
+            }
+          },
+          {
+            "name": "moneda",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 3,
+              "default": "MXN",
+              "title": "Moneda"
+            }
+          },
+          {
+            "name": "tipo_cambio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0.0
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo Cambio"
+            }
+          },
+          {
+            "name": "idioma",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "es",
+                "en"
+              ],
+              "type": "string",
+              "default": "es",
+              "title": "Idioma"
+            }
+          },
+          {
+            "name": "comparar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ninguno",
+                "periodo_anterior",
+                "anio_anterior"
+              ],
+              "type": "string",
+              "default": "ninguno",
+              "title": "Comparar"
+            }
+          },
+          {
+            "name": "incluir_cierre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Incluir Cierre"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Flujo Efectivo Api V1 Contabilidad Clientes  Clave  Reportes Flujo Efectivo Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contabilidad/clientes/{clave}/reportes/cambios-capital": {
+      "get": {
+        "tags": [
+          "contabilidad"
+        ],
+        "summary": "Cambios Capital",
+        "description": "Estado de cambios en el capital contable (NIF B-4). Sin comparativo.",
+        "operationId": "cambios_capital_api_v1_contabilidad_clientes__clave__reportes_cambios_capital_get",
+        "parameters": [
+          {
+            "name": "clave",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Clave"
+            }
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Desde"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Hasta"
+            }
+          },
+          {
+            "name": "nivel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 10,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Nivel"
+            }
+          },
+          {
+            "name": "solo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "con_movimiento",
+                "con_saldo_o_movimiento",
+                "todas"
+              ],
+              "type": "string",
+              "default": "con_saldo_o_movimiento",
+              "title": "Solo"
+            }
+          },
+          {
+            "name": "agrupar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "cuenta",
+                "agrupador"
+              ],
+              "type": "string",
+              "default": "cuenta",
+              "title": "Agrupar"
+            }
+          },
+          {
+            "name": "moneda",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 3,
+              "default": "MXN",
+              "title": "Moneda"
+            }
+          },
+          {
+            "name": "tipo_cambio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0.0
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo Cambio"
+            }
+          },
+          {
+            "name": "idioma",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "es",
+                "en"
+              ],
+              "type": "string",
+              "default": "es",
+              "title": "Idioma"
+            }
+          },
+          {
+            "name": "comparar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ninguno",
+                "periodo_anterior",
+                "anio_anterior"
+              ],
+              "type": "string",
+              "default": "ninguno",
+              "title": "Comparar"
+            }
+          },
+          {
+            "name": "incluir_cierre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Incluir Cierre"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Cambios Capital Api V1 Contabilidad Clientes  Clave  Reportes Cambios Capital Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/contabilidad/clientes/{clave}/reportes/polizas": {
       "get": {
         "tags": [
@@ -11968,6 +12366,8 @@
                 "auxiliar",
                 "estado_resultados",
                 "balance_general",
+                "flujo_efectivo",
+                "cambios_capital",
                 "polizas"
               ],
               "type": "string",

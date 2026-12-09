@@ -21,13 +21,15 @@ export default function TablaEstadoFinanciero({ reporte }: { reporte: EstadoFina
           {reporte.comparativo && ` · comparativo ${reporte.comparativo.desde} a ${reporte.comparativo.hasta}`}
           {` · ${reporte.moneda}`}{reporte.tipo_cambio && ` (TC ${reporte.tipo_cambio})`}
         </span>
-        {balance && (
+        {reporte.cuadra !== undefined && (
           <span role="status" style={{
             display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: '0.85rem',
             color: reporte.cuadra ? 'var(--success)' : 'var(--danger)',
           }}>
             {reporte.cuadra ? <CheckCircle2 size={15} /> : <XCircle size={15} />}
-            {reporte.cuadra ? 'Activo = pasivo + capital' : `No cuadra: diferencia ${reporte.diferencia}`}
+            {reporte.cuadra
+              ? (reporte.cuadre_etiqueta ?? 'Activo = pasivo + capital')
+              : `No cuadra${reporte.cuadre_etiqueta ? ` (${reporte.cuadre_etiqueta})` : ''}: diferencia ${reporte.diferencia}`}
           </span>
         )}
       </div>

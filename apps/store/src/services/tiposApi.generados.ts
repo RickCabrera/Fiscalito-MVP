@@ -2306,8 +2306,10 @@ export type RutaApi =
   | "/api/v1/contabilidad/clientes/{clave}/reglas"
   | "/api/v1/contabilidad/clientes/{clave}/reglas/{regla_id}"
   | "/api/v1/contabilidad/clientes/{clave}/reportes/balance-general"
+  | "/api/v1/contabilidad/clientes/{clave}/reportes/cambios-capital"
   | "/api/v1/contabilidad/clientes/{clave}/reportes/estado-resultados"
   | "/api/v1/contabilidad/clientes/{clave}/reportes/excel"
+  | "/api/v1/contabilidad/clientes/{clave}/reportes/flujo-efectivo"
   | "/api/v1/contabilidad/clientes/{clave}/reportes/polizas"
   | "/api/v1/contabilidad/clientes/{clave}/saldos-iniciales"
   | "/api/v1/contabilidad/codigo-agrupador"
@@ -3013,6 +3015,10 @@ export interface OperacionesApi {
     cuerpo: never;
     respuesta: Record<string, unknown>;
   };
+  "GET /api/v1/contabilidad/clientes/{clave}/reportes/cambios-capital": {
+    cuerpo: never;
+    respuesta: Record<string, unknown>;
+  };
   "GET /api/v1/contabilidad/clientes/{clave}/reportes/estado-resultados": {
     cuerpo: never;
     respuesta: Record<string, unknown>;
@@ -3020,6 +3026,10 @@ export interface OperacionesApi {
   "GET /api/v1/contabilidad/clientes/{clave}/reportes/excel": {
     cuerpo: never;
     respuesta: unknown;
+  };
+  "GET /api/v1/contabilidad/clientes/{clave}/reportes/flujo-efectivo": {
+    cuerpo: never;
+    respuesta: Record<string, unknown>;
   };
   "GET /api/v1/contabilidad/clientes/{clave}/reportes/polizas": {
     cuerpo: never;

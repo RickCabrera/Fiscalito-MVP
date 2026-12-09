@@ -761,6 +761,12 @@
       ]
     },
     {
+      "path": "/api/v1/contabilidad/clientes/{clave}/reportes/cambios-capital",
+      "metodos": [
+        "GET"
+      ]
+    },
+    {
       "path": "/api/v1/contabilidad/clientes/{clave}/reportes/estado-resultados",
       "metodos": [
         "GET"
@@ -768,6 +774,12 @@
     },
     {
       "path": "/api/v1/contabilidad/clientes/{clave}/reportes/excel",
+      "metodos": [
+        "GET"
+      ]
+    },
+    {
+      "path": "/api/v1/contabilidad/clientes/{clave}/reportes/flujo-efectivo",
       "metodos": [
         "GET"
       ]
