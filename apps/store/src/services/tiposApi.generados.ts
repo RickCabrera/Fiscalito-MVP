@@ -2204,6 +2204,8 @@ export type RutaApi =
   | "/api/v1/boveda/clientes/{clave}/cfdi"
   | "/api/v1/boveda/clientes/{clave}/cfdi/{uuid}"
   | "/api/v1/boveda/clientes/{clave}/cfdi/{uuid}/xml"
+  | "/api/v1/boveda/clientes/{clave}/exportar/xlsx"
+  | "/api/v1/boveda/clientes/{clave}/exportar/zip"
   | "/api/v1/boveda/clientes/{clave}/facturas-calculo"
   | "/api/v1/boveda/clientes/{clave}/resumen"
   | "/api/v1/calculadoras/actualizacion-recargos"
@@ -2522,6 +2524,14 @@ export interface OperacionesApi {
     respuesta: Record<string, unknown>;
   };
   "GET /api/v1/boveda/clientes/{clave}/cfdi/{uuid}/xml": {
+    cuerpo: never;
+    respuesta: unknown;
+  };
+  "GET /api/v1/boveda/clientes/{clave}/exportar/xlsx": {
+    cuerpo: never;
+    respuesta: unknown;
+  };
+  "GET /api/v1/boveda/clientes/{clave}/exportar/zip": {
     cuerpo: never;
     respuesta: unknown;
   };

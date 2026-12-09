@@ -18,6 +18,7 @@ import {
   type PaginaBoveda,
 } from '../services/bovedaApi';
 import CargaBoveda from '../components/boveda/CargaBoveda';
+import ExportarBoveda from '../components/boveda/ExportarBoveda';
 import FiltrosBoveda from '../components/boveda/FiltrosBoveda';
 import TablaBoveda from '../components/boveda/TablaBoveda';
 import VerificarEstatus from '../components/boveda/VerificarEstatus';
@@ -103,6 +104,13 @@ export default function BovedaPage() {
       <CargaBoveda key={clienteId} clave={clienteId} onImportado={recargar} />
 
       <FiltrosBoveda valor={filtros} onCambio={setFiltros} />
+
+      <ExportarBoveda
+        key={`x-${clienteId}`}
+        clave={clienteId}
+        filtros={filtros}
+        total={vigente?.pagina ? vigente.pagina.total : null}
+      />
 
       <VerificarEstatus key={`v-${clienteId}`} clave={clienteId} desde={filtros.desde} hasta={filtros.hasta} onActualizar={recargar} />
 

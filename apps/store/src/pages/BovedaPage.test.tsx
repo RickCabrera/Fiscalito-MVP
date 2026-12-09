@@ -181,4 +181,30 @@ describe('BovedaPage', () => {
     expect(new URL(post.url).pathname).toBe('/api/v1/sat/clientes/taller/verificar-estatus');
     expect(JSON.parse(String(post.body))).toEqual({ desde: '2026-03-01', hasta: '2026-03-31' });
   });
+
+  it('exporta el ZIP de XML con los filtros de la tabla y sin paginar (SAT-EXP)', async () => {
+    const crear = vi.fn(() => 'blob:zip');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: crear, revokeObjectURL: vi.fn() }));
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    montar();
+    await screen.findByText('1 comprobantes con estos filtros');
+    fireEvent.change(screen.getByLabelText('Dirección'), { target: { value: 'recibido' } });
+    await waitFor(() => expect(new URL(ultimo().url).searchParams.get('direccion')).toBe('recibido'));
+    fireEvent.click(screen.getByRole('button', { name: /Descargar ZIP de XML/ }));
+    await waitFor(() => expect(crear).toHaveBeenCalled());
+    const exp = peticiones.find((p) => p.url.includes('/exportar/'))!;
+    const u = new URL(exp.url);
+    expect(u.pathname).toBe('/api/v1/boveda/clientes/taller/exportar/zip');
+    expect(Object.fromEntries(u.searchParams)).toEqual({ direccion: 'recibido' });
+  });
+
+  it('sin comprobantes los botones de exportar quedan deshabilitados', async () => {
+    comprobantes = [];
+    total = 0;
+    montar();
+    await screen.findByText('No hay comprobantes con estos filtros.');
+    const boton = (n: RegExp) => screen.getByRole('button', { name: n }) as HTMLButtonElement;
+    expect(boton(/Descargar ZIP de XML/).disabled).toBe(true);
+    expect(boton(/Descargar Excel/).disabled).toBe(true);
+  });
 });
